@@ -15,26 +15,34 @@ that can send presents to the Storage Box or hand out everything at once.
 
 Set it in the manager, on the Better Dustin5 mod's **Configuration** tab:
 
-| Setting                                         | Default  | You can choose                         |
-|-------------------------------------------------|----------|----------------------------------------|
-| Every Dustin5 is free                           | On       | Off: paid ones stay paid               |
-| Price of a paid send                            | 5,000 KC | 1 to 200,000 KC                        |
-| Items a paid send                               | 20       | 1 to 70 (the game's own is 5)          |
-| No waiting at Dustin5                           | On       | Off                                    |
-| Rewards Box: Storage Box and take everything    | On       | Off                                    |
+| Setting                                      | Default  | You can choose                |
+|----------------------------------------------|----------|-------------------------------|
+| Every Dustin5 is free                        | On       | Off: paid ones stay paid      |
+| Price of a paid send                         | 5,000 KC | 1 to 200,000 KC               |
+| Paid sends cost Death Metals                 | Off      | On, with the Death Metals mod |
+| Items a paid send                            | 20       | 1 to 70 (the game's own is 5) |
+| No waiting at Dustin5                        | On       | Off                           |
+| Rewards Box: Storage Box and take everything | On       | Off                           |
+| Rewards Box: name each item                  | On       | Off                           |
 
 In the Rewards Box, with the last one on:
 
-| Button   | What it does                                       |
-|----------|----------------------------------------------------|
-| Triangle | Send the picked present to the Storage Box         |
-| L1       | Send everything that fits there                    |
-| R1       | Take everything that fits                          |
+| Button   | What it does                               |
+|----------|--------------------------------------------|
+| Triangle | Send the picked present to the Storage Box |
+| L1       | Send everything that fits there            |
+| R1       | Take everything that fits                  |
 
 Each asks Yes/No first, and the button guide shows all three.
 
 Weapons, armour, items, mushrooms and beasts go to the Storage Box; Kill Coins,
 decals and the rest go where they always go. What does not fit stays in the box.
+
+With **name each item** on, every present in the Rewards Box says what it is:
+the box shows where it came from ("Expedition Rwds", "Login bonus", "From
+Captain Yotsuyama") and its second line now names the item - a weapon or armor
+with its level, a blueprint as "Blueprint: <part>". The names are the game's
+own (masters.db). Only what the box shows changes; the presents are not touched.
 
 ## How it works
 
@@ -47,6 +55,12 @@ Both the menu and the game's built-in offline server enforce the paid kind's 5:
   (`SteamPCRelease-BrgUI.ini`), which the mod sets;
 - the server's DustShooter handler refuses more with `cmp r8d,5`. The plugin
   puts `master_const_int` `LID_DUSTIN_ITEMS` there.
+
+**Death Metals.** The server charges whatever `masters.db` prices
+`PRD_DUSTSHOOT` at. With **Paid sends cost Death Metals** on, the mod prices it in
+Death Metals and changes the menu (2 functions in `BrgGame.upk`) to show and
+check them. It needs the Death Metals mod: the stock game never takes free Death
+Metals off, and its plugin fixes that.
 
 **No waiting.** The menu opens once your fighter has "looked at Dustin", or
 after 5 seconds; after a send it waits for Dustin5 to be idle again, after its

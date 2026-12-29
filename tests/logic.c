@@ -26,6 +26,8 @@ static uint64_t fake_receive(void *server, const wchar_t *pid, const wchar_t *st
     return 1;
 }
 
+static int fake_space(void *user_data) { (void)user_data; return 69; }
+
 static void set_items(const char *sql)
 {
     sqlite3 *db;
@@ -59,10 +61,57 @@ int main(void)
     receive_hook(&server, NULL, NULL);
     check(g_got_pid == NULL && g_got_storage == NULL, "no id at all goes through unchanged");
 
+    /* 0.1.5: a full Storage Box */
+    {
+        static unsigned char slots[5 * SLOT_SIZE];
+        unsigned char *data = slots;
+        int32_t n = 5, v, i;
+        g_space = fake_space;
+        check(server_free() == -1 && space_hook(NULL) == 69, "the server's list not found: the menus' own count");
+        for (i = 0; i < 5; i++) {       /* a mushroom, empty, a part, empty another way, an item */
+            v = i == 1 ? -1 : i;
+            memcpy(slots + i * SLOT_SIZE + SLOT_TYPE, &v, 4);
+            v = i == 1 ? 0 : i == 3 ? 1 : 37;
+            memcpy(slots + i * SLOT_SIZE + SLOT_EID, &v, 4);
+        }
+        g_pc.slots = &data;
+        g_pc.slots_n = &n;
+        check(server_free() == 2 && space_hook(NULL) == 2, "the menus see the 2 slots that are free, not their old 69");
+        g_got_pid = NULL;
+        check(receive_hook(&server, L"@PRESENT_3", NULL) == 1 && wcscmp(g_got_pid, L"PRESENT_3") == 0, "room: stored");
+        n = 1;                          /* only the mushroom's slot: full */
+        g_got_pid = NULL;
+        check(receive_hook(&server, L"@PRESENT_4", NULL) == 1 && g_got_pid == NULL,
+              "full: the present is left alone and the send goes on");
+        receive_hook(&server, L"PRESENT_5", NULL);
+        check(g_got_pid && wcscmp(g_got_pid, L"PRESENT_5") == 0, "full: taking to the bag still works");
+        g_pc.slots = NULL;
+        g_pc.slots_n = NULL;
+    }
+
     /* the patterns are well formed (a typo would make find_once miss) */
     check(strlen(CAP_PATTERN) == 13 * 3 - 1, "the item check pattern is 13 bytes");
     check(strlen(RECEIVE_PATTERN) == 32 * 3 - 1, "the receive call pattern is 32 bytes");
     check(memcmp(RECEIVE_PATTERN + RECEIVE_CALL_AT * 3, "E8", 2) == 0, "the call is where RECEIVE_CALL_AT says");
+
+    /* 0.1.4: the item names */
+    {
+        static struct name_entry names[3];
+        wchar_t out[64];
+        strcpy(names[0].id, "ITMT_IRON_1"); wcscpy(names[0].name, L"Scrap Iron");
+        strcpy(names[1].id, "MSR_001"); wcscpy(names[1].name, L"Shroom");
+        strcpy(names[2].id, "PT_ARM_WP001_001"); wcscpy(names[2].name, L"Hand Axe");
+        g_names = names;
+        g_names_n = 3;
+        qsort(g_names, 3, sizeof g_names[0], by_id);
+        check(name_of(L"MSR_001", out, 64) && wcscmp(out, L"Shroom") == 0, "an item's name");
+        check(name_of(L"ITMP_ARM_WP001_001", out, 64) && wcscmp(out, L"Blueprint: Hand Axe") == 0,
+              "a blueprint is named after its part");
+        check(!name_of(L"PT_NOPE", out, 64) && !name_of(L"", out, 64) && !name_of(NULL, out, 64),
+              "an unknown or empty id has no name");
+        g_names = NULL;
+        g_names_n = 0;
+    }
 
     printf(fails ? "\n%d FAILED\n" : "\nall passed\n", fails);
     return fails != 0;

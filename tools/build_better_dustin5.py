@@ -1,6 +1,6 @@
 """Write the Better Dustin5 mod's patches for BrgGame.upk (.PackagePatch).
 
-Two parts, each a switch in the mod:
+Three parts, each a switch in the mod:
 
 - tfc/nodelay: no waiting at Dustin5.
   - BrgUIMenu_DustShooter.StartAnimDustUsing: returns at once. After a send
@@ -9,6 +9,14 @@ Two parts, each a switch in the mod:
     straight away.
   - BrgUIManager.StartDustShooterMenu: sets the menu's mEndPlayerLookDustin
     as it opens. The menu waits for it, or 5 seconds, before it shows.
+- tfc/medals: a paid send costs Death Metals, for players of the Death Metals
+  mod. The server charges whatever masters.db prices PRD_DUSTSHOOT at, so only
+  the menu changes:
+  - BrgUIMenu_DustShooter.GetDustShooterPrice: the Death Metal price (mMedal),
+    not the Kill Coin one (mPrice).
+  - BrgUIMenu_Insurance.Tick_UseDeathMetalPopupMenu: checks your Death Metals,
+    not your Kill Coins; when they are short, says "Death Metal Required"
+    (BUY_VIP.TXT_USE_DM). Dustin5 is the only menu that opens this question.
 - tfc/rewardbox: more ways out of the Rewards Box.
   - BrgUIMenu_PresentBox_ItemList.GetInputButton: Triangle, L1 and R1, which
     the list never used. Triangle asks for the picked present to go to the
@@ -55,7 +63,7 @@ import argparse
 import struct
 from pathlib import Path
 
-from upkpatch import Kit, o
+from upkpatch import Kit, cstr, o
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -337,7 +345,26 @@ def rewards_box() -> list:
     return [buttons, results, tick, send, locker, guide]
 
 
-PARTS = {"nodelay": no_delay, "rewardbox": rewards_box}
+def medals() -> list:
+    row = "BrgGameBase.BrgNetworkDeclStruct.BrgDbProductPrice"
+    price = kit.fn("BrgUIMenu_DustShooter.GetDustShooterPrice", (4, 116, 80))
+    price.poke(0x4C, "return (", b"\x35" + o(ref(f"{row}.mPrice")) + o(ref(row)),
+               b"\x35" + o(ref(f"{row}.mMedal")) + o(ref(row)))
+
+    menu = "BrgUIMenu_Insurance"
+    ask = kit.fn(f"{menu}.Tick_UseDeathMetalPopupMenu", (45, 800, 632))
+    ask.poke(0xE7, f"jumpifnot 0x149 (N150(GetKillCoinNumber(), I:{menu}.mCheckBuyDeathMetal))",
+             kit.virtual_call("GetKillCoinNumber"), kit.virtual_call("GetDeathMetalNumber"))
+    said = f"StartTransition(I:{menu}.mCurrentMenuState, GetNextMenuState(3, 'MSHR_KAIKAN.TXT_NO_KC'"
+    short = ask.stmt_bytes(0x10B, said)
+    ask.stmt(0x146, "jump 0x1d9")
+    ask.divert(0x10B, said, kit.asm()
+               .code(short.replace(cstr("MSHR_KAIKAN.TXT_NO_KC"), cstr("BUY_VIP.TXT_USE_DM")))
+               .jump(0x146))
+    return [price, ask]
+
+
+PARTS = {"nodelay": no_delay, "rewardbox": rewards_box, "medals": medals}
 listing = []
 for name, make in PARTS.items():
     print(f"--- {name}")

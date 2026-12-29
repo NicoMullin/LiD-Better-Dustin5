@@ -4,16 +4,22 @@ Dustin5 and the Rewards Box, made easier. Set each part in **Configuration**.
 
 ## Sending home with Dustin5
 
-| Setting                   | Default  | What it does                                                    |
-|---------------------------|----------|-----------------------------------------------------------------|
-| **Every Dustin5 is free** | On       | Every Dustin5 in the Tower is a free one: nothing to pay, and as many items a send as you like |
-| **Price of a paid send**  | 5,000 KC | With the above off: what a paid Dustin5 charges (1 to 200,000 KC) |
-| **Items a paid send**     | 20       | With the above off: how many items a paid Dustin5 takes (1 to 70; the game's own is 5) |
+| Setting                          | Default  | What it does                                                                                                           |
+|----------------------------------|----------|------------------------------------------------------------------------------------------------------------------------|
+| **Every Dustin5 is free**        | On       | Every Dustin5 in the Tower is a free one: nothing to pay, and as many items a send as you like                         |
+| **Price of a paid send**         | 5,000 KC | With the above off: what a paid Dustin5 charges (1 to 200,000 KC)                                                      |
+| **Paid sends cost Death Metals** | Off      | With the first off: a paid Dustin5 charges Death Metals, 1 a send or your price. For players with the Death Metals mod |
+| **Items a paid send**            | 20       | With the above off: how many items a paid Dustin5 takes (1 to 70; the game's own is 5)                                 |
 
 The Tower has two kinds of Dustin5. Most are paid: 5,000 Kill Coins a send,
 5 items at most. A few are free, with no limit. **Every Dustin5 is free** makes
 them all the free kind. Switched off, the paid ones stay paid at your price and
 take your number of items.
+
+**Paid sends cost Death Metals** needs the Death Metals mod, with its plugin
+0.7.0 or later. Without them, leave it off: the game would show the wrong sign and
+not really take the Death Metals. One Death Metal converts to 5,000 Kill Coins,
+so 1 a send is the game's own price.
 
 ## No waiting at Dustin5
 
@@ -43,6 +49,12 @@ its own question.
 - No result screen is shown for these: what is left in the box shows again.
 - As with taking presents one at a time, the game saves what you took when you
   close the Rewards Box (or after 100).
+
+**Rewards Box: name each item** (on) makes every present say what it is. The box
+shows where a present came from ("Expedition Rwds", "Login bonus") but never the
+item; now its second line names it - a weapon or armor with its level, a
+blueprint as "Blueprint: <part>". The names are the game's own. Only what the box
+shows changes, not the presents.
 - The Storage Box shows what arrived the next time you open it. (The game only
   refreshed it after you put something in, took something out or sorted; with
   this on, it refreshes each time it opens.)
@@ -62,13 +74,13 @@ its own.
 ## What it changes
 
 - `masters.db`: the Dustin5 kinds (`master_dustshooter`), or the paid price
-  (`PRD_DUSTSHOOT`) and `master_const_int` `LID_DUSTIN_ITEMS` for the plugin.
+  (`PRD_DUSTSHOOT`; for Death Metals also the question's sign in `master_text`) and `master_const_int` `LID_DUSTIN_ITEMS` for the plugin.
 - `BrgGame/Config/SteamPCRelease-BrgUI.ini`: `mCheckMax`, the Dustin5 menu's
   limit, while paid Dustin5s are on.
-- `BrgGame.upk`: the no-waiting part (2 functions) and the Rewards Box part (4
-  functions), as package patches that stack with the manager's other
+- `BrgGame.upk`: the no-waiting part (2 functions), the Rewards Box part (6
+  functions) and the Death Metals part (2 functions), as package patches that stack with the manager's other
   `BrgGame.upk` mods.
 
 Unticking it and saving puts everything back.
 
-## Built for game 5.0.5.0.0 - 1.92
+## Built for game 5.0.8.0.0 - 1.95
